@@ -174,7 +174,6 @@ jobs:
           CCACHE_DIR="$PWD/.ccache" ccache -s || true
 
       - name: Collect artifacts
-        env:
         run: |
           mkdir -p release
           find zwrt/bin/targets/zte/zx279133 -maxdepth 1 -type f -exec cp -v {} release/ \;
