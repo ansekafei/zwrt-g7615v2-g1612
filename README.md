@@ -7,8 +7,7 @@
 - 直接用 fxfall/ZWRT 官方 `next`，
   **不叠加任何第三方补丁**。
 - 提供一份定制 `.config`（`configs/g7615v2.config`），在官方默认套件基础上加上：
-  PassWall（含 Hysteria）、iStore、UPnP、网络唤醒、DDNS（Cloudflare）、DiskMan 磁盘管理，
-  以及 zte-audit / zte-miniolt。
+  UPnP，以及 zte-audit / zte-miniolt。本 fork 已裁掉 PassWall/iStore/WOL/DDNS/DiskMan。
 - 提供两条独立的编译工作流，并默认**自动追上游 `next` 最新提交**（想锁定复现再手动填 SHA）。
 
 ## 两条编译工作流
