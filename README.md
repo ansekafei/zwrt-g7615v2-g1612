@@ -7,7 +7,7 @@
 - 直接用 fxfall/ZWRT 官方 `next`，
   **不叠加任何第三方补丁**。
 - 提供一份定制 `.config`（`configs/g7615v2.config`），在官方默认套件基础上加上：
-  UPnP，以及 zte-audit / zte-miniolt。本 fork 已裁掉 PassWall/iStore/WOL/DDNS/DiskMan。
+  UPnP、zte-audit / zte-miniolt 与 Argon 默认主题。本 fork 已裁掉 PassWall/iStore/WOL/DDNS/DiskMan。
 - 提供两条独立的编译工作流，并默认**自动追上游 `next` 最新提交**（想锁定复现再手动填 SHA）。
 
 ## 两条编译工作流
@@ -28,7 +28,6 @@
    - `zwrt_ref`：**留空** = 自动追 fxfall/ZWRT `next` 最新 HEAD（推荐日常用）；
      想锁定复现时填提交 SHA（40 位完整或短 SHA 均可，短 SHA 会自动展开）。
    - `config_file`：默认 `configs/g7615v2.config`。
-   - `with_istore`：默认 `true`。
 3. 等待编译（首次 45~90 分钟，ccache 命中后快很多），去 **Releases** 下载产物。
 
 产物命名：

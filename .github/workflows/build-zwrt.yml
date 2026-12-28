@@ -142,6 +142,11 @@ jobs:
           CONFIG_FILE: ${{ inputs.config_file || 'configs/g7615v2.config' }}
         run: |
           cp "${CONFIG_FILE}" zwrt/.config
+          # 把本仓库 files/ 叠进 buildroot（OpenWrt 自动打入 base-files，如 Argon 默认主题脚本）
+          if [ -d files ]; then
+            mkdir -p zwrt/files
+            cp -a files/. zwrt/files/
+          fi
           # 兜底确保 ccache 选项不被 defconfig 清除
           printf '\nCONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' >> zwrt/.config
           cd zwrt
@@ -149,7 +154,7 @@ jobs:
           make defconfig || true
           # 逐项断言（run 50065358266 教训：多模式 grep 取或会掩盖单选项丢失）
           missing=0
-          for opt in CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615v2 CONFIG_TARGET_ROOTFS_INITRAMFS CONFIG_CCACHE CONFIG_PACKAGE_luci-app-fwupdate CONFIG_PACKAGE_luci-app-upnp CONFIG_PACKAGE_zte-miniolt CONFIG_PACKAGE_zte-audit CONFIG_PACKAGE_luci-app-zte-audit CONFIG_PACKAGE_luci-app-zmesh CONFIG_PACKAGE_zmeshd CONFIG_PACKAGE_zmesh-ctl; do
+          for opt in CONFIG_TARGET_zte_zx279133_DEVICE_zte_g7615v2 CONFIG_TARGET_ROOTFS_INITRAMFS CONFIG_CCACHE CONFIG_PACKAGE_luci-app-fwupdate CONFIG_PACKAGE_luci-app-upnp CONFIG_PACKAGE_zte-miniolt CONFIG_PACKAGE_zte-audit CONFIG_PACKAGE_luci-app-zte-audit CONFIG_PACKAGE_luci-app-zmesh CONFIG_PACKAGE_zmeshd CONFIG_PACKAGE_zmesh-ctl CONFIG_PACKAGE_luci-theme-argon; do
             if grep -q "^${opt}=y$" .config; then
               echo "OK      ${opt}"
             else
@@ -180,7 +185,7 @@ jobs:
           ls -lh release/
           # manifest 终验：关键插件是否真的进了固件
           MF=$(ls zwrt/bin/targets/zte/zx279133/*.manifest | head -1)
-          for p in luci-app-upnp zte-audit luci-app-zte-audit zte-miniolt zte-fttrd luci-app-zte-fttr luci-app-zmesh zmeshd zmesh-ctl; do
+          for p in luci-app-upnp zte-audit luci-app-zte-audit zte-miniolt zte-fttrd luci-app-zte-fttr luci-app-zmesh zmeshd zmesh-ctl luci-theme-argon; do
             if grep -q "^${p} " "$MF"; then
               echo "manifest check: ${p} IS in firmware"
             else
@@ -199,5 +204,6 @@ jobs:
             - Target: ZTE ZXHN G7615V2 (联通 FTTR, vid=77, ZX279133 + MT7916 Wi-Fi 6)
             - FTTR: 包含官方 PR #496（1.244G 下行接收机修复），可光纤对接原厂 G1612 从光猫
             - Plugins: ZWRT 默认套件 + UPnP（已裁掉 PassWall/iStore/WOL/DDNS/DiskMan）
+            - 主题: 默认 Argon（Argon 3.1.4，由 uci-defaults 设为默认主题）
             - 产物: `*-initramfs.itb`(内存引导/首刷/救砖) + `*-squashfs-sysupgrade.bin`(正式固件)
           files: release/*
