@@ -4,8 +4,9 @@
 
 ## 这个仓库做了什么
 
-- 直接用 fxfall/ZWRT 官方 `next`，
-  **不叠加任何第三方补丁**。
+- 直接用 fxfall/ZWRT 官方 `next`，**不叠加第三方内核/功能补丁**；
+  仅在 buildroot 里做本机 G7615V2 的 LED 映射修正（`scripts/apply-led-fix.py`：
+  power=gpio1.6 / wlan=gpio1.13 / wps=gpio0.6，并安装 `zte-wlan-led` 服务）。
 - 提供一份定制 `.config`（`configs/g7615v2.config`），在官方默认套件基础上加上：
   UPnP、zte-audit / zte-miniolt 与 Argon 默认主题。本 fork 已裁掉 PassWall/iStore/WOL/DDNS/DiskMan。
 - 提供两条独立的编译工作流，并默认**自动追上游 `next` 最新提交**（想锁定复现再手动填 SHA）。

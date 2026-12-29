@@ -137,6 +137,9 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Apply local device fixes (LED mapping)
+        run: python3 scripts/apply-led-fix.py
+
       - name: Apply .config
         env:
           CONFIG_FILE: ${{ inputs.config_file || 'configs/g7615v2.config' }}
