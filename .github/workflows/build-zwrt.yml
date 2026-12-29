@@ -185,6 +185,16 @@ jobs:
         run: |
           mkdir -p release
           find zwrt/bin/targets/zte/zx279133 -maxdepth 1 -type f -exec cp -v {} release/ \;
+          # LuCI 固件更新页（fwupdate）只认文件名以 -r<数字>-<hash>.bin 结尾的资产；
+          # 用构建产物里的真实版本号（如 r0-357a899，与 /etc/openwrt_release 一致）给正式固件改名。
+          REV=$(tr -d '\r\n' < zwrt/bin/targets/zte/zx279133/version.buildinfo 2>/dev/null || true)
+          if [ -z "$REV" ]; then
+            echo "::error::version.buildinfo missing; cannot name sysupgrade image for fwupdate"; exit 1
+          fi
+          for f in release/*-squashfs-sysupgrade.bin; do
+            [ -e "$f" ] || continue
+            mv -v "$f" "${f%.bin}-${REV}.bin"
+          done
           ls -lh release/
           # manifest 终验：关键插件是否真的进了固件
           MF=$(ls zwrt/bin/targets/zte/zx279133/*.manifest | head -1)
@@ -208,5 +218,5 @@ jobs:
             - FTTR: 包含官方 PR #496（1.244G 下行接收机修复），可光纤对接原厂 G1612 从光猫
             - Plugins: ZWRT 默认套件 + UPnP（已裁掉 PassWall/iStore/WOL/DDNS/DiskMan）
             - 主题: 默认 Argon（Argon 3.1.4，由 uci-defaults 设为默认主题）
-            - 产物: `*-initramfs.itb`(内存引导/首刷/救砖) + `*-squashfs-sysupgrade.bin`(正式固件)
+            - 产物: `*-initramfs.itb`(内存引导/首刷/救砖) + `*-squashfs-sysupgrade-r0-<hash>.bin`(正式固件，LuCI 固件更新页可识别)
           files: release/*

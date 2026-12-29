@@ -15,7 +15,7 @@
 
 | 工作流 | 用途 | 产物 |
 |---|---|---|
-| **Build ZWRT Firmware** | 全量正式固件 | `*-squashfs-sysupgrade.bin` + 大 `*-initramfs.itb` |
+| **Build ZWRT Firmware** | 全量正式固件 | `*-squashfs-sysupgrade-r0-<hash>.bin` + 大 `*-initramfs.itb` |
 | **Build Minimal Initramfs** | 精简 initramfs（去掉大包防 OOM） | 仅 `<20M` 的 `*-initramfs.itb` |
 
 > **为什么有精简 initramfs**：G7615V2 只有 512M 内存，全量版把 PassWall
@@ -32,7 +32,7 @@
 3. 等待编译（首次 45~90 分钟，ccache 命中后快很多），去 **Releases** 下载产物。
 
 产物命名：
-- `zwrt-zte-zx279133-zte_g7615v2-squashfs-sysupgrade.bin`（正式固件，写闪存）
+- `zwrt-zte-zx279133-zte_g7615v2-squashfs-sysupgrade-r0-<hash>.bin`（正式固件，写闪存；`<hash>` 为构建提交短 SHA，如 `-r0-357a899`，与固件版本号一致，LuCI 固件更新页按此识别）
 - `zwrt-zte-zx279133-zte_g7615v2-initramfs.itb`（内存引导 / 首刷 / 救砖）
 
 ## 刷机（TTL + TFTP 五步）
