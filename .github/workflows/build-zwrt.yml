@@ -1,8 +1,9 @@
 name: Build ZWRT Firmware
 
 # ZTE ZXHN G7615V2 固件自动编译（联通版 vid=77，光纤接 G1612 从光猫）
-# 基线：fxfall/ZWRT next。默认追 next 最新 HEAD（PR #496 FTTR 接收机修复早已合入），
-# 想锁定复现时通过 zwrt_ref 填提交 SHA。不再叠加 zlr1 的 patches/v2-serdes。
+# 基线：fxfall/ZWRT master（2027-01-01 起上游 next 已并入 master 并删除 next 分支）。
+# 默认追 master 最新 HEAD；想锁定复现时通过 zwrt_ref 填提交 SHA。
+# 面板 LED 灯位已由上游 #841 实装，本仓库不再叠加本地 LED 补丁。
 
 on:
   workflow_dispatch:
@@ -12,9 +13,12 @@ on:
         required: true
         default: "configs/g7615v2.config"
       zwrt_ref:
-        description: "fxfall/ZWRT 提交（留空 = 自动追 next 最新；填则锁定到该提交。可填 40 位完整 SHA 或短 SHA，短 SHA 会自动展开）"
+        description: "fxfall/ZWRT 提交（留空 = 自动追 master 最新；填则锁定到该提交。可填 40 位完整 SHA 或短 SHA，短 SHA 会自动展开）"
         required: false
         default: ""
+  schedule:
+    # GitHub Actions cron 使用 UTC；14:00 UTC = 北京时间 22:00
+    - cron: '0 14 * * *'
 
 permissions:
   contents: write
@@ -62,20 +66,20 @@ jobs:
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo time \
             uglifyjs upx-ucl unzip wget xmlto xsltproc xxd zlib1g-dev zstd
 
-      - name: Clone fxfall/ZWRT (next)
+      - name: Clone fxfall/ZWRT (master)
         id: zwrt
         env:
           ZWRT_REF: ${{ inputs.zwrt_ref }}
         run: |
-          # 留空 -> 自动追 next 分支最新 HEAD；填了 -> 锁定到指定提交（可复现）。
+          # 留空 -> 自动追 master 分支最新 HEAD；填了 -> 锁定到指定提交（可复现）。
           # 注意：git fetch 只认 40 位完整 SHA，缩写会报 couldn't find remote ref，
           # 所以这里先把短 SHA 通过 GitHub API 展开成完整 SHA 再拉。
           REF="$ZWRT_REF"
           if [ -z "$REF" ]; then
-            echo "未指定提交，拉取 next 分支最新 HEAD"
+            echo "未指定提交，拉取 master 分支最新 HEAD"
             git init zwrt
             git -C zwrt remote add origin https://github.com/fxfall/ZWRT.git
-            git -C zwrt fetch --depth 1 origin next
+            git -C zwrt fetch --depth 1 origin master
             git -C zwrt checkout --detach FETCH_HEAD
           else
             if ! printf '%s' "$REF" | grep -Eq '^[0-9a-f]{40}$'; then
@@ -116,7 +120,7 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
-          key: zwrt-ccache-${{ hashFiles('configs/**') }}-${{ inputs.zwrt_ref || 'next' }}
+          key: zwrt-ccache-${{ hashFiles('configs/**') }}-${{ inputs.zwrt_ref || 'master' }}
           restore-keys: |
             zwrt-ccache-${{ hashFiles('configs/**') }}-
             zwrt-ccache-
@@ -136,9 +140,6 @@ jobs:
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-
-      - name: Apply local device fixes (LED mapping)
-        run: python3 scripts/apply-led-fix.py
 
       - name: Apply .config
         env:
@@ -212,7 +213,7 @@ jobs:
           tag_name: ${{ steps.zwrt.outputs.tag }}
           name: "ZWRT ${{ steps.zwrt.outputs.tag }}"
           body: |
-            - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.sha }}`)
+            - Source: `fxfall/ZWRT@master` (`${{ steps.zwrt.outputs.sha }}`)
             - Config: `${{ inputs.config_file || 'configs/g7615v2.config' }}`
             - Target: ZTE ZXHN G7615V2 (联通 FTTR, vid=77, ZX279133 + MT7916 Wi-Fi 6)
             - FTTR: 包含官方 PR #496（1.244G 下行接收机修复），可光纤对接原厂 G1612 从光猫

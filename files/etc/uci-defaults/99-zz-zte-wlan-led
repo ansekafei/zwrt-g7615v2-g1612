@@ -1,5 +1,0 @@
-#!/bin/sh
-# Enable the G7615V2 panel LED runtime service (green:wlan radio/traffic state,
-# green:wps pairing blink). Runs after upstream's 98-zte-status-led.
-/etc/init.d/zte-wlan-led enable
-exit 0

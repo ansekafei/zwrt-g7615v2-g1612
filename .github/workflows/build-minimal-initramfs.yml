@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       zwrt_ref:
-        description: "fxfall/ZWRT 提交（留空 = 自动追 next 最新；填则锁定到该提交）"
+        description: "fxfall/ZWRT 提交（留空 = 自动追 master 最新；填则锁定到该提交）"
         required: false
         default: ""
 
@@ -49,17 +49,17 @@ jobs:
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo time \
             uglifyjs upx-ucl unzip wget xmlto xsltproc xxd zlib1g-dev zstd
 
-      - name: Clone fxfall/ZWRT (next)
+      - name: Clone fxfall/ZWRT (master)
         id: zwrt
         env:
           ZWRT_REF: ${{ inputs.zwrt_ref }}
         run: |
           REF="$ZWRT_REF"
           if [ -z "$REF" ]; then
-            echo "未指定提交，拉取 next 分支最新 HEAD"
+            echo "未指定提交，拉取 master 分支最新 HEAD"
             git init zwrt
             git -C zwrt remote add origin https://github.com/fxfall/ZWRT.git
-            git -C zwrt fetch --depth 1 origin next
+            git -C zwrt fetch --depth 1 origin master
             git -C zwrt checkout --detach FETCH_HEAD
           else
             if ! printf '%s' "$REF" | grep -Eq '^[0-9a-f]{40}$'; then
@@ -153,7 +153,7 @@ jobs:
           tag_name: ${{ steps.zwrt.outputs.tag }}
           name: "ZWRT ${{ steps.zwrt.outputs.tag }} (minimal initramfs)"
           body: |
-            - Source: `fxfall/ZWRT@next` (`${{ steps.zwrt.outputs.sha }}`)
+            - Source: `fxfall/ZWRT@master` (`${{ steps.zwrt.outputs.sha }}`)
             - Config: `configs/g7615v2-minimal.config`（精简版，仅 initramfs）
             - Target: ZTE ZXHN G7615V2 (联通 FTTR, vid=77)
             - 用途: 仅用于 TTL 内存引导 / 首刷 / 诊断，**不含** PassWall/iStore 等大包，

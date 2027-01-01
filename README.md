@@ -1,15 +1,15 @@
 # ZWRT 自建编译仓 — ZTE ZXHN G7615V2 联通版
 
-基于 **fxfall/ZWRT 官方 `next`** 的 G7615V2 自定义构建，专为**联通 G7615V2（vid=77）**准备。
+基于 **fxfall/ZWRT 官方 `master`** 的 G7615V2 自定义构建，专为**联通 G7615V2（vid=77）**准备。
 
 ## 这个仓库做了什么
 
-- 直接用 fxfall/ZWRT 官方 `next`，**不叠加第三方内核/功能补丁**；
-  仅在 buildroot 里做本机 G7615V2 的 LED 映射修正（`scripts/apply-led-fix.py`：
-  power=gpio1.6 / wlan=gpio1.13 / wps=gpio0.6，并安装 `zte-wlan-led` 服务）。
+- 直接用 fxfall/ZWRT 官方 `master`，**不叠加第三方内核/功能补丁**；
+  面板 LED 灯位已由上游 #841 实装（power=gpio1.6 / wlan=gpio1.13 / wps=gpio0.6），
+  本仓库不再保留本地 LED 补丁或 `zte-wlan-led` 服务。
 - 提供一份定制 `.config`（`configs/g7615v2.config`），在官方默认套件基础上加上：
   UPnP、zte-audit / zte-miniolt 与 Argon 默认主题。本 fork 已裁掉 PassWall/iStore/WOL/DDNS/DiskMan。
-- 提供两条独立的编译工作流，并默认**自动追上游 `next` 最新提交**（想锁定复现再手动填 SHA）。
+- 提供两条独立的编译工作流，并默认**自动追上游 `master` 最新提交**（想锁定复现再手动填 SHA）。
 
 ## 两条编译工作流
 
@@ -26,10 +26,11 @@
 
 1. **Fork 本仓库** 到你的 GitHub 账号。
 2. 进 **Actions**，选对应工作流 → **Run workflow**：
-   - `zwrt_ref`：**留空** = 自动追 fxfall/ZWRT `next` 最新 HEAD（推荐日常用）；
+   - `zwrt_ref`：**留空** = 自动追 fxfall/ZWRT `master` 最新 HEAD（推荐日常用）；
      想锁定复现时填提交 SHA（40 位完整或短 SHA 均可，短 SHA 会自动展开）。
    - `config_file`：默认 `configs/g7615v2.config`。
 3. 等待编译（首次 45~90 分钟，ccache 命中后快很多），去 **Releases** 下载产物。
+   - 已配置每天**北京时间 22:00**（UTC 14:00）自动触发一次全量构建；不需要可删工作流里的 `schedule`。
 
 产物命名：
 - `zwrt-zte-zx279133-zte_g7615v2-squashfs-sysupgrade-r0-<hash>.bin`（正式固件，写闪存；`<hash>` 为构建提交短 SHA，如 `-r0-357a899`，与固件版本号一致，LuCI 固件更新页按此识别）
@@ -54,7 +55,7 @@
 - **网线回传 / 原厂从猫纳管**：G1612(-C) 保持原厂从模式固件（不刷 ZWRT），主猫侧由
   **zmesh（ZMesh 主控中心）** 通过 `zte_oem` 模块的 **RoomPON（TCP 23003/23002）** 通道纳管。
   本仓库已默认编入 `luci-app-zmesh` / `zmeshd` / `zmesh-ctl`（中兴平台自动带 RoomPON 模块，
-  PR #612 已修 G1612-C 注册格式，需追 `next ≥ 598273c8d3`）。刷机后需手动启用 RoomPON：
+  PR #612 已修 G1612-C 注册格式，已合入 `master`（需 ≥ `598273c8d3`））。刷机后需手动启用 RoomPON：
   `uci set zmesh.roompon=roompon && uci set zmesh.roompon.enabled=1 && uci commit zmesh`，
   然后 `/etc/init.d/zmeshd enable && /etc/init.d/zmeshd reload`，G1612-C 重新上电登记。
 - 注：旧栈 `zte-meshd` 已随 ZWRT 演进为 zmesh 新栈；G1612(-C) 原厂从猫走 RoomPON 注册，
@@ -62,7 +63,7 @@
 
 ## 常见问题
 
-- 编译失败：进 Actions 看 `Build firmware` 末尾日志；上游 next 迭代快，重新 Run 一次（追最新）通常可解。
+- 编译失败：进 Actions 看 `Build firmware` 末尾日志；上游 master 迭代快，重新 Run 一次（追最新）通常可解。
 - `#496 not found` 报错：说明你填的 `zwrt_ref` 早于 PR #496 合入（`5ca28be9ca`），清空 `zwrt_ref` 追最新即可。
 - `couldn't find remote ref` 报错：`git fetch` 不接受缩写 SHA；留空或用完整 SHA（工作流已能自动展开短 SHA）。
 - 联通 PON 注册：XGPON 走 OMCI 直接发 `G7615V2` 型号；EPON 局端若校验短型号才需 `pon.main.onu_model='6152'`。
