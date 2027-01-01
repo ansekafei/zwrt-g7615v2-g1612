@@ -36,17 +36,48 @@
 - `zwrt-zte-zx279133-zte_g7615v2-squashfs-sysupgrade-r0-<hash>.bin`（正式固件，写闪存；`<hash>` 为构建提交短 SHA，如 `-r0-357a899`，与固件版本号一致，LuCI 固件更新页按此识别）
 - `zwrt-zte-zx279133-zte_g7615v2-initramfs.itb`（内存引导 / 首刷 / 救砖）
 
-## 刷机（TTL + TFTP 五步）
+## 刷机（免拆机 / 免 TTL：原厂临时 Telnet + 空闲内核槽 + env 引导）
 
-与本机联通 G7615V2（V3.0.5P1T3）实测一致的流程，见官方
-[`fxfall/ZWRT` docs/flashing/ttl-flash-g7615v2.md](https://github.com/fxfall/ZWRT/blob/master/docs/flashing/ttl-flash-g7615v2.md)。要点：
+本机**联通 G7615V2（HW V2.0，vid=77，256 MiB SPI-NAND）**实测流程，**不拆机、不需要 USB-TTL**。
+原理基于 [`ssyyy863/ZWRT-G7615V2-NoTTL`](https://github.com/ssyyy863/ZWRT-G7615V2-NoTTL) 的免 TTL 实录；
+不同硬件/原厂分区基线的机器不要直接套用本流程的 env。
 
-1. 3.3V TTL 只接 TX/RX/GND，115200 8N1；PC 静态 IP `192.168.1.100`（本机实测 `.239` 亦可，U-Boot 里 `setenv serverip` 对齐即可）。
-2. 打断 U-Boot → `tftpboot initramfs.itb` 纯内存试跑 → 备份 `mtd0~5,8`。
-3. `ubidetach -m 7; ubiformat /dev/mtd7 -y; sysupgrade -n /tmp/xxx.bin`。
-4. 重启抢 U-Boot：`setenv mtdparts/initrd_high/bootcmd` + `saveenv` + `reset`。
+> 槽位随当前启动区不同：本机当时从 `rootfs1` 启动，空闲的是 `kernel2`，所以写 `/dev/mtd8 @ 0x4700000`；
+> 如果你的机器从 `rootfs2` 启动，则写空闲的 `kernel1`（`/dev/mtd7 @ 0x1700000`）。写之前先 `cat /proc/cmdline` 确认。
 
-> 刷前完整备份原厂 `mtd0-8`（含 `0x280000` env 块）是救砖命根，务必留档。
+### 准备工作
+
+- 原厂 Web 管理员账号/密码；一台同网段、可提供 HTTP 的文件机（下文以 `192.168.1.2` 为例）。
+- `zteOnu`（打开原厂临时 Telnet）、`mtd_flash_aarch64`、精简 `*-initramfs.itb`、正式 `*-squashfs-sysupgrade.bin`。
+- 建议先拔光纤（避免 OLT 注册干扰）；刷机全程**不断电、不拔网线**。
+
+### 步骤
+
+1. **先完整备份原厂 flash**：整片 `mtd0` + 各物理分区 + `env.orig.bin`，`sha256sum -c` 全部通过再往下做。
+   > 备份里含宽带账号/LOID/MAC/SN 等隐私，只留本地多份冷备，**不要上传到仓库或公开网盘**。
+2. **打开原厂临时 Telnet**（只读准备，不改配置）：
+   `./zteOnu -i 192.168.1.1 --port 80 -u '<原厂Web账号>' -p '<原厂Web密码>'`
+3. **写空闲内核槽 + U-Boot env**（这一步会写 flash）：
+   - 把 `initramfs.itb` 写入空闲槽：本机为 `/dev/mtd8`（`kernel2`，48 MiB）；若从 `rootfs2` 启动则写 `/dev/mtd7`（`kernel1`）。
+   - 用**自己的** `env.orig.bin` 生成新 env，只改 `bootcmd` 等必要项，保留原厂 `mtdparts`/`bootargs`，`bootcmd` 从空闲槽裸读 initramfs 并保留 `zxboot` 兜底；
+   - 写入 `/dev/mtd1 @ 0x280000` 的 128 KiB env 块，回读校验后 `sync; reboot`。
+   > 不要用别人的现成 env 二进制；不同原厂版本的 env 基线不同。
+4. **进入内存版并正式刷入**：等待重启后 `ssh root@192.168.1.1`（内存版 root 无密码），确认 `cat /proc/mtd` 为 9 分区（`mtd6=kernel 16M`、`mtd7=ubi 216M`）：
+   ```sh
+   sysupgrade -T /tmp/sysupgrade.bin          # 先做镜像校验
+   ubidetach -m 7 2>/dev/null || true
+   ubiformat /dev/mtd7 -y
+   sysupgrade -n /tmp/sysupgrade.bin
+   ```
+   写完全自动重启；SSH 断开属正常。
+5. **验收**：等 30~90 秒后重新 `ssh root@192.168.1.1`，第一件事 `passwd` 设密码；确认 `/etc/openwrt_release`、`/proc/mtd`（9 分区）、LED、网络正常，并跑一次 `zwrt-ppu-selftest --quick`（期望 PASS 9 / FAIL 0）。
+6. **后续升级**：直接在 LuCI「系统 → 备份与升级」上传 `*-squashfs-sysupgrade-r0-<hash>.bin` 即可，不再需要免 TTL 流程。
+
+### 留后路（建议）
+
+- 原厂整片备份至少留两份（本地 + 移动硬盘），刷机前确认 `env.orig.bin` 与整片 `0x280000` 处一致。
+- 本机实测的 env 采用三级兜底：**启动 WRT 内核 → 失败则 `tftpboot rescue.itb` 进内存救援（TFTP 文件机需在线，光猫 LAN4 千兆口接文件机的 U-Boot eth0）→ 再失败才 `zxboot` 回原厂**。日常刷机不必用救援通道，但文件机要备好。
+- 若 U-Boot 代码区或 env 本体被写坏，仍只能靠 TTL 或 SPI-NAND 编程器；没有备份和后路时不要动手。
 
 ## G1612 从光猫使用说明
 
