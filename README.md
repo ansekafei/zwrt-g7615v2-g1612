@@ -47,7 +47,7 @@
 
 ### 准备工作
 
-- 原厂 Web 管理员账号/密码；一台同网段、可提供 HTTP 的文件机（下文以 `192.168.1.2` 为例）。
+- 原厂**超级管理员**账号/密码；一台同网段、可提供 HTTP 的文件机（下文以 `192.168.1.2` 为例）。
 - `zteOnu`（打开原厂临时 Telnet）、`mtd_flash_aarch64`、精简 `*-initramfs.itb`、正式 `*-squashfs-sysupgrade.bin`。
 - 建议先拔光纤（避免 OLT 注册干扰）；刷机全程**不断电、不拔网线**。
 
@@ -55,8 +55,8 @@
 
 1. **先完整备份原厂 flash**：整片 `mtd0` + 各物理分区 + `env.orig.bin`，`sha256sum -c` 全部通过再往下做。
    > 备份里含宽带账号/LOID/MAC/SN 等隐私，只留本地多份冷备，**不要上传到仓库或公开网盘**。
-2. **打开原厂临时 Telnet**（只读准备，不改配置）：
-   `./zteOnu -i 192.168.1.1 --port 80 -u '<原厂Web账号>' -p '<原厂Web密码>'`
+2. **打开原厂临时 Telnet**（只读准备，不改配置；必须使用原厂**超级管理员**账号密码，普通 Web 管理员会失败）：
+   `./zteOnu -i 192.168.1.1 --port 80 -u '<原厂超级管理员账号>' -p '<原厂超级管理员密码>'`
 3. **写空闲内核槽 + U-Boot env**（这一步会写 flash）：
    - 把 `initramfs.itb` 写入空闲槽：本机为 `/dev/mtd8`（`kernel2`，48 MiB）；若从 `rootfs2` 启动则写 `/dev/mtd7`（`kernel1`）。
    - 用**自己的** `env.orig.bin` 生成新 env，只改 `bootcmd` 等必要项，保留原厂 `mtdparts`/`bootargs`，`bootcmd` 从空闲槽裸读 initramfs 并保留 `zxboot` 兜底；
