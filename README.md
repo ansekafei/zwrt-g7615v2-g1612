@@ -38,8 +38,12 @@
 
 ## 刷机（免拆机 / 免 TTL：原厂临时 Telnet + 空闲内核槽 + env 引导）
 
+> **先看原版教程（推荐）**：[ssyyy863/ZWRT-G7615V2-NoTTL](https://github.com/ssyyy863/ZWRT-G7615V2-NoTTL)
+> 那里有完整的实测实录、备份脚本、env 生成脚本和写入脚本，原理和命令以原仓库为准。
+> 下面只是我们在联通 G7615V2-G-C 上的适配摘要，第一次刷请先读原仓库再动手。
+
 本机**联通 G7615V2（HW V2.0，vid=77，256 MiB SPI-NAND）**实测流程，**不拆机、不需要 USB-TTL**。
-原理基于 [`ssyyy863/ZWRT-G7615V2-NoTTL`](https://github.com/ssyyy863/ZWRT-G7615V2-NoTTL) 的免 TTL 实录；
+本流程基于 [NoTTL 原仓库](https://github.com/ssyyy863/ZWRT-G7615V2-NoTTL)；
 不同硬件/原厂分区基线的机器不要直接套用本流程的 env。
 
 > 槽位随当前启动区不同：本机当时从 `rootfs1` 启动，空闲的是 `kernel2`，所以写 `/dev/mtd8 @ 0x4700000`；
@@ -58,7 +62,8 @@
 2. **打开原厂临时 Telnet**（只读准备，不改配置；必须使用原厂**超级管理员**账号密码，普通 Web 管理员会失败）：
    `./zteOnu -i 192.168.1.1 --port 80 -u '<原厂超级管理员账号>' -p '<原厂超级管理员密码>'`
 3. **写空闲内核槽 + U-Boot env**（这一步会写 flash）：
-   - 把 `initramfs.itb` 写入空闲槽：本机为 `/dev/mtd8`（`kernel2`，48 MiB）；若从 `rootfs2` 启动则写 `/dev/mtd7`（`kernel1`）。
+   - 把 `initramfs.itb` 写入空闲槽：原仓库测试机从 `rootfs2` 启动，写 `/dev/mtd7`（`kernel1` @ `0x1700000`）；**我们这台从 `rootfs1` 启动，写 `/dev/mtd8`（`kernel2` @ `0x4700000`）**，env 的 `bootcmd` 读地址也相应改成 `0x4700000`、长度 `0x1800000`。
+   - 可直接用原仓库 `scripts/write_initramfs_and_env.py` 改参数，**不要直接用原仓库现成的 env 二进制**（槽位和原厂版本都不一样）。
    - 用**自己的** `env.orig.bin` 生成新 env，只改 `bootcmd` 等必要项，保留原厂 `mtdparts`/`bootargs`，`bootcmd` 从空闲槽裸读 initramfs 并保留 `zxboot` 兜底；
    - 写入 `/dev/mtd1 @ 0x280000` 的 128 KiB env 块，回读校验后 `sync; reboot`。
    > 不要用别人的现成 env 二进制；不同原厂版本的 env 基线不同。
