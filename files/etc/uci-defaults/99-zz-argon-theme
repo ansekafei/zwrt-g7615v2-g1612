@@ -1,5 +1,0 @@
-#!/bin/sh
-# 默认使用 Argon 主题（文件名排在机型自带 99-zx279133-theme 之后执行，覆盖 Design 默认值）
-uci -q set luci.main.mediaurlbase='/luci-static/argon'
-uci -q commit luci
-exit 0

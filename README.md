@@ -8,7 +8,7 @@
   面板 LED 灯位已由上游 #841 实装（power=gpio1.6 / wlan=gpio1.13 / wps=gpio0.6），
   本仓库不再保留本地 LED 补丁或 `zte-wlan-led` 服务。
 - 提供一份定制 `.config`（`configs/g7615v2.config`），在官方默认套件基础上加上：
-  UPnP、zte-audit / zte-miniolt 与 Argon 默认主题。本 fork 已裁掉 PassWall/iStore/WOL/DDNS/DiskMan。
+  UPnP、zte-audit / zte-miniolt 与 Argon 主题（仅安装，不改默认主题）。本 fork 已裁掉 PassWall/iStore/WOL/DDNS/DiskMan。
 - 提供两条独立的编译工作流，并默认**自动追上游 `master` 最新提交**（想锁定复现再手动填 SHA）。
 
 ## 两条编译工作流
@@ -38,7 +38,7 @@
 
 ## 刷机（TTL + TFTP 五步）
 
-与本机联通 G7615V2（V3.0.5P1T3）实测一致的流程，见 `docs/` 与官方
+与本机联通 G7615V2（V3.0.5P1T3）实测一致的流程，见官方
 `fxfall/ZWRT` `docs/flashing/ttl-flash-g7615v2.md`。要点：
 
 1. 3.3V TTL 只接 TX/RX/GND，115200 8N1；PC 静态 IP `192.168.1.100`（本机实测 `.239` 亦可，U-Boot 里 `setenv serverip` 对齐即可）。

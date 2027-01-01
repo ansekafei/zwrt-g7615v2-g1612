@@ -146,7 +146,7 @@ jobs:
           CONFIG_FILE: ${{ inputs.config_file || 'configs/g7615v2.config' }}
         run: |
           cp "${CONFIG_FILE}" zwrt/.config
-          # 把本仓库 files/ 叠进 buildroot（OpenWrt 自动打入 base-files，如 Argon 默认主题脚本）
+          # 把本仓库 files/ 叠进 buildroot（OpenWrt 自动打入 base-files；当前为空）
           if [ -d files ]; then
             mkdir -p zwrt/files
             cp -a files/. zwrt/files/
@@ -218,6 +218,6 @@ jobs:
             - Target: ZTE ZXHN G7615V2 (联通 FTTR, vid=77, ZX279133 + MT7916 Wi-Fi 6)
             - FTTR: 包含官方 PR #496（1.244G 下行接收机修复），可光纤对接原厂 G1612 从光猫
             - Plugins: ZWRT 默认套件 + UPnP（已裁掉 PassWall/iStore/WOL/DDNS/DiskMan）
-            - 主题: 默认 Argon（Argon 3.1.4，由 uci-defaults 设为默认主题）
+            - 主题: 已安装 Argon 3.1.4（不强制设为默认，沿用上游默认主题）
             - 产物: `*-initramfs.itb`(内存引导/首刷/救砖) + `*-squashfs-sysupgrade-r0-<hash>.bin`(正式固件，LuCI 固件更新页可识别)
           files: release/*
