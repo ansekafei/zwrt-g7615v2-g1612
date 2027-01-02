@@ -207,6 +207,21 @@ jobs:
             fi
           done
 
+      - name: Compute checksums
+        id: checksums
+        shell: bash
+        run: |
+          {
+            echo "checksums<<EOF"
+            for f in release/*-squashfs-sysupgrade-*.bin release/*-initramfs.itb; do
+              [ -e "$f" ] || continue
+              echo "- \`$(basename "$f")\`"
+              echo "  - MD5: \`$(md5sum "$f" | awk '{print $1}')\`"
+              echo "  - SHA256: \`$(sha256sum "$f" | awk '{print $1}')\`"
+            done
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -220,4 +235,6 @@ jobs:
             - Plugins: ZWRT 默认套件 + UPnP（已裁掉 PassWall/iStore/WOL/DDNS/DiskMan）
             - 主题: 已安装 Argon 3.1.4（不强制设为默认，沿用上游默认主题）
             - 产物: `*-initramfs.itb`(内存引导/首刷/救砖) + `*-squashfs-sysupgrade-r0-<hash>.bin`(正式固件，LuCI 固件更新页可识别)
+            - 校验（升级前核对）:
+            ${{ steps.checksums.outputs.checksums }}
           files: release/*
